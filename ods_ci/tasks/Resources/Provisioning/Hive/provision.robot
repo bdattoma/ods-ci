@@ -170,6 +170,16 @@ Watch Hive Install Log
     END
     Sleep   10s    reason=Let's wait some seconds before proceeding with next checks
 
+Get Hive Install Timeout
+    [Documentation]    Returns the timeout for watching the Hive install log.
+    ...                Reads the optional 'hive_install_timeout' key from
+    ...                infrastructure_configurations, defaults to 80m if not set.
+    ${key_present} =    Run Keyword And Return Status    Dictionary Should Contain Key
+    ...    ${infrastructure_configurations}    hive_install_timeout
+    ${hive_timeout} =    Set Variable If    ${key_present}
+    ...    ${infrastructure_configurations}[hive_install_timeout]    80m
+    RETURN    ${hive_timeout}
+
 Cluster Web Console URL Should Be Set
     [Documentation]    Fails unless ClusterDeployment status.webConsoleURL is populated.
     [Arguments]    ${namespace}    ${cd_name}
@@ -193,7 +203,8 @@ Wait For Cluster To Be Ready
     END
     ${install_log_file} =    Set Variable    ${artifacts_dir}/${cluster_name}_install.log
     Create File    ${install_log_file}
-    Run Keyword And Continue On Failure    Watch Hive Install Log    ${pool_name}    ${pool_namespace}
+    ${hive_timeout} =    Get Hive Install Timeout
+    Run Keyword And Continue On Failure    Watch Hive Install Log    ${pool_name}    ${pool_namespace}    hive_timeout=${hive_timeout}    # robocop: disable:line-too-long
     Log    Verifying that Cluster '${cluster_name}' has been provisioned and is running according to Hive Pool namespace '${pool_namespace}'      console=True    # robocop: disable:line-too-long
     ${provision_status} =    Run Process
     ...    oc -n ${pool_namespace} wait --for\=condition\=ProvisionFailed\=False cd ${clusterdeployment_name} --timeout\=15m    # robocop: disable:line-too-long
